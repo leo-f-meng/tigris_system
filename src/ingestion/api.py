@@ -27,36 +27,37 @@ def _publish(source: str, request: IngestRequest) -> None:
         "shipment_id": request.shipment_id,
         "payload": request.payload,
     }).encode()
-    _get_producer().produce(
+    producer = _get_producer()
+    producer.produce(
         settings.kafka_topic,
         key=request.shipment_id.encode(),
         value=message,
     )
-    _get_producer().flush()
+    producer.flush()
 
 @router.post("/cdc", status_code=202)
 def ingest_cdc(request: IngestRequest) -> dict:
     try:
         _publish("cdc", request)
         return {"status": "accepted"}
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to publish CDC event")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Failed to publish event")
 
 @router.post("/sensor", status_code=202)
 def ingest_sensor(request: IngestRequest) -> dict:
     try:
         _publish("sensor", request)
         return {"status": "accepted"}
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to publish sensor event")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Failed to publish event")
 
 @router.post("/document", status_code=202)
 def ingest_document(request: IngestRequest) -> dict:
     try:
         _publish("document", request)
         return {"status": "accepted"}
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to publish document event")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Failed to publish event")
