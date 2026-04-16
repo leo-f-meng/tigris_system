@@ -1,7 +1,14 @@
 from dataclasses import dataclass
+from datetime import timezone
 from typing import Optional
 from ...models.event import RawEvent, Location
 from ...models.shipment import ShipmentState, ResolutionSource
+
+
+def _ensure_utc(dt):
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
 
 @dataclass
 class LocationResolutionResult:
@@ -21,7 +28,7 @@ def resolve_location(
     if not current or not current.location or not current.resolved_location_from:
         return LocationResolutionResult(incoming_location, resolution_source)
 
-    if incoming.event_time > current.resolved_location_from.event_time:
+    if _ensure_utc(incoming.event_time) > _ensure_utc(current.resolved_location_from.event_time):
         return LocationResolutionResult(incoming_location, resolution_source)
 
     return LocationResolutionResult(None, None)

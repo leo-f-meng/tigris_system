@@ -1,6 +1,12 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, Any, Tuple
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
 from ...models.event import RawEvent, EventSource, METADATA_SOURCE_PRIORITY
 from ...models.shipment import ShipmentState, ResolutionSource
 
@@ -31,7 +37,7 @@ def _resolve_field(
     if incoming_priority < current_priority:
         return incoming_value, resolution_source
 
-    if incoming_priority == current_priority and incoming_event_time > current_resolution.event_time:
+    if incoming_priority == current_priority and _ensure_utc(incoming_event_time) > _ensure_utc(current_resolution.event_time):
         return incoming_value, resolution_source
 
     return None, None

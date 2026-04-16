@@ -1,9 +1,16 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from ...models.event import RawEvent, SOURCE_PRIORITY
 from ...models.shipment import ShipmentState, ResolutionSource
 from ...models.status import ShipmentStatus, is_valid_transition, is_backward_transition
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    """Return a timezone-aware UTC datetime; naive datetimes are assumed UTC."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
 
 
 @dataclass
@@ -46,12 +53,13 @@ def resolve_status(
     if not current.resolved_status_from:
         return StatusResolutionResult(incoming_status_str, resolution_source, False)
 
-    current_event_time = current.resolved_status_from.event_time
+    current_event_time = _ensure_utc(current.resolved_status_from.event_time)
+    incoming_event_time = _ensure_utc(incoming.event_time)
 
-    if incoming.event_time > current_event_time:
+    if incoming_event_time > current_event_time:
         return StatusResolutionResult(incoming_status_str, resolution_source, False)
 
-    if incoming.event_time == current_event_time:
+    if incoming_event_time == current_event_time:
         current_priority = SOURCE_PRIORITY.get(current.resolved_status_from.source, 99)
         incoming_priority = SOURCE_PRIORITY.get(incoming.source, 99)
         if incoming_priority < current_priority:
