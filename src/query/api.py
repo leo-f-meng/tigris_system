@@ -10,9 +10,14 @@ def set_storage(storage: MongoStorage) -> None:
     global _storage
     _storage = storage
 
+def _require_storage() -> MongoStorage:
+    if _storage is None:
+        raise HTTPException(status_code=503, detail="Storage not initialised")
+    return _storage
+
 @router.get("/{shipment_id}")
 def get_shipment(shipment_id: str) -> dict:
-    state = _storage.get_shipment(shipment_id)
+    state = _require_storage().get_shipment(shipment_id)
     if not state:
         raise HTTPException(status_code=404, detail="Shipment not found")
     return state.model_dump()
@@ -25,7 +30,8 @@ def list_shipments(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ) -> dict:
-    items, total = _storage.list_shipments(
+    storage = _require_storage()
+    items, total = storage.list_shipments(
         status=status,
         carrier=carrier,
         has_conflicts=has_conflicts,
